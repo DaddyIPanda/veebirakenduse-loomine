@@ -94,3 +94,38 @@
 .post p ~ .like-icon:focus-visible {
     background: #7A8B7B;
 }
+
+.reset-likes {
+    max-width: 200px;
+    margin: 16px auto;
+    padding: 0 18px;
+}
+
+.reset-likes-button {
+    width: 100%;
+    padding: 16px 20px;
+    border: 0;
+    border-radius: 12px;
+    background: #d94f4f;
+    color: #ffffff;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.reset-likes-button:hover,
+.reset-likes-button:focus-visible {
+    text-decoration: underline;
+    background: #b83d3d;
+    color: #ffffff;
+}
+
+.reset-likes-button:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+}
+
+.reset-likes-error {
+    color: #ffffff;
+    text-align: center;
+}

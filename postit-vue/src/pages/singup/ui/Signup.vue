@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ROUTES } from '../../../shared/config/routes'
+import { request } from '../../../shared/api/api'
 
 const router = useRouter()
 const email = ref('')
@@ -18,19 +19,19 @@ const passwordErrors = computed(() => {
   if (value.length < 8 || value.length >= 15) {
     errors.push('At least 8 characters and fewer than 15 characters')
   }
-  else if (!/[A-Z]/.test(value)) {
+  if (!/[A-Z]/.test(value)) {
     errors.push('Includes at least one uppercase alphabet character')
   }
-  else if ((value.match(/[a-z]/g) || []).length < 2) {
+  if ((value.match(/[a-z]/g) || []).length < 2) {
     errors.push('Includes at least two lowercase alphabet characters')
   }
-  else if (!/[0-9]/.test(value)) {
+  if (!/[0-9]/.test(value)) {
     errors.push('Includes at least one numeric value')
   }
-  else if (!/^[A-Z]/.test(value)) {
+  if (!/^[A-Z]/.test(value)) {
     errors.push('Starts with an uppercase letter')
   }
-  else if (!value.includes('_')) {
+  if (!value.includes('_')) {
     errors.push('Includes the character "_"')
   }
 
@@ -42,11 +43,17 @@ const passwordValidationMessage = computed(() => {
   return `The password is not valid - ${passwordErrors.value.join('; ')}`
 })
 
-function onSubmit() {
+async function onSubmit() {
   passwordTouched.value = true
+  serverError.value = ''
   if (passwordErrors.value.length > 0) return
-
-  router.push(ROUTES.home)
+  try {
+    const data = await request('/auth/signup', 'POST', { email: email.value, password: password.value })
+    localStorage.setItem('token', data.token)
+    router.push(ROUTES.home)
+  } catch (e) {
+    serverError.value = e.message
+  }
 }
 </script>
 
@@ -92,6 +99,7 @@ function onSubmit() {
         <p v-if="passwordValidationMessage" class="password-error" role="alert">
           {{ passwordValidationMessage }}
         </p>
+        <p v-if="serverError" class="password-error" role="alert">{{ serverError }}</p>
 
         <button type="submit">Sign up</button>
       </form>

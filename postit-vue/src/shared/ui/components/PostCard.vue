@@ -1,5 +1,5 @@
 <script setup>
-// Renders one post and reads or updates its like count through Vuex.
+// Renders one backend post: clicking the text opens the post, the button likes it (Vuex).
 import { computed, ref } from 'vue'
 import { useStore } from 'vuex'
 
@@ -30,26 +30,19 @@ function formatDate(isoString) {
   return date.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
-const dateText = computed(() => props.post.createdAt ? formatDate(props.post.createdAt) : 'Unknown date')
+const dateText = computed(() => props.post.created_at ? formatDate(props.post.created_at) : 'Unknown date')
 </script>
 
 <template>
   <article class="post">
-    <header class="post-header">
-      <img v-if="post.avatar" class="post-avatar" :src="post.avatar" :alt="`${post.author || 'User'}'s avatar`" width="32" height="32" loading="lazy" decoding="async">
-      <span>{{ post.author || 'Anonymous' }}</span>
-    </header>
-
-    <img v-if="post.image" class="post-image" :src="post.image" :alt="`Image posted by ${post.author || 'user'}`" loading="lazy" decoding="async">
-
-    <p>{{ post.text || 'No content provided.' }}</p>
+    <RouterLink :to="`/post/${post.id}`">
+      <p>{{ post.body }}</p>
+      <time :datetime="post.created_at">{{ dateText }}</time>
+    </RouterLink>
 
     <button type="button" class="like-icon" aria-label="Like this post" @click="onLike">
       👍 <span>{{ likeCount }}</span>
     </button>
     <p v-if="likeError" role="alert">{{ likeError }}</p>
-
-    <time v-if="post.createdAt" :datetime="post.createdAt">{{ dateText }}</time>
-    <time v-else>{{ dateText }}</time>
   </article>
 </template>

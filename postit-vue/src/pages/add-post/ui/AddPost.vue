@@ -1,40 +1,36 @@
 <script setup>
-// Collects post text and an optional image, then adds the post through Vuex.
+// Collects the post body and sends it to the backend.
 import { ref } from 'vue'
-import { useStore } from 'vuex'
 import { useRouter } from 'vue-router'
+import { request } from '../../../shared/api/api'
+import { ROUTES } from '../../../shared/config/routes'
 
-const store = useStore()
 const router = useRouter()
-const text = ref('')
-const file = ref(null)
-
-function onFileChange(e) {
-  const target = e.target
-  file.value = target.files?.[0] || null
-}
+const body = ref('')
+const error = ref('')
 
 async function onSubmit() {
-  await store.dispatch('addPost', { text: text.value, file: file.value })
-  router.push('/')
+  try {
+    await request('/posts', 'POST', { body: body.value })
+    router.push(ROUTES.home)
+  } catch (e) {
+    error.value = e.message
+  }
 }
 </script>
 
 <template>
   <main class="form-layout">
     <section class="form-card">
-      <h1>Add a post</h1>
+      <h1>Add Post</h1>
       <form @submit.prevent="onSubmit">
         <div class="field">
-          <label for="post-body">Post body</label>
-          <textarea id="post-body" rows="5" placeholder="Write your message" v-model="text"></textarea>
+          <label for="post-body">Body</label>
+          <textarea id="post-body" rows="2" v-model="body" placeholder="body" required></textarea>
         </div>
-        <div class="field">
-          <label for="post-file">Select file</label>
-          <input id="post-file" type="file" accept="image/*" @change="onFileChange">
-        </div>
-        <button type="submit">Create post</button>
+        <button type="submit">Add</button>
       </form>
+      <p v-if="error" role="alert">{{ error }}</p>
     </section>
   </main>
 </template>

@@ -1,7 +1,11 @@
 <script setup lang="ts">
-// Controls the profile menu and closes it when the user clicks outside.
+// Controls the profile menu, handles logout, and closes when clicking outside.
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
+import { logout } from '../../../shared/api/api'
+import { ROUTES } from '../../../shared/config/routes'
 
+const router = useRouter()
 const isOpen = ref(false)
 const containerRef = ref<HTMLElement | null>(null)
 
@@ -10,10 +14,15 @@ function toggle() {
 }
 
 function handleDocClick(e: MouseEvent) {
-  // Close the menu when the click target is outside its container.
   if (containerRef.value && !containerRef.value.contains(e.target as Node)) {
     isOpen.value = false
   }
+}
+
+function handleLogout() {
+  logout()
+  isOpen.value = false
+  router.push(ROUTES.login)
 }
 
 onMounted(() => document.addEventListener('click', handleDocClick))
@@ -25,14 +34,14 @@ onBeforeUnmount(() => document.removeEventListener('click', handleDocClick))
     <a class="profile" href="#" id="profileBtn" aria-label="User menu" @click.prevent="toggle">
       <span class="material-symbols-outlined">account_circle</span>
     </a>
-    <!-- The show class controls whether the dropdown is visible. -->
+
     <div class="dropdown-menu" :class="{ show: isOpen }" id="profileDropdown">
       <div class="dropdown-header">
         <strong>Jaan Tamm</strong>
         <span>jaan.tamm@example.com</span>
       </div>
       <hr>
-      <RouterLink to="/login" class="logout-btn" @click="isOpen = false">Logout</RouterLink>
+      <button type="button" class="logout-btn" @click="handleLogout">Logout</button>
     </div>
   </div>
 </template>
