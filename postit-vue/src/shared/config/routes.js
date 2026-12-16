@@ -4,4 +4,6 @@ export const ROUTES = Object.freeze({
   add: '/add-post',
   login: '/login',
   signup: '/signup',
+  post: '/post/:id',
+  contacts: '/contacts',
 })
