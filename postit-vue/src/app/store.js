@@ -1,7 +1,5 @@
-// Centralizes post data and actions, including like counts persisted in browser storage.
+// Keeps posts loaded from the backend plus like counts, which are stored only in this browser.
 import { createStore } from 'vuex'
-import initialPosts from '../../../public/posts/page-1.json'
-import { ENDPOINTS } from '../shared/config/endpoints'
 
 const LIKE_COUNTS_STORAGE_KEY = 'snatchpost-like-counts'
 
@@ -20,7 +18,6 @@ function readSavedLikeCounts() {
   try {
     parsedCounts = JSON.parse(savedCounts)
   } catch (error) {
-    // Ignore malformed stored data after reporting it so the feed can still load.
     console.error('Failed to parse saved like counts:', error)
     return {}
   }
@@ -33,15 +30,11 @@ function readSavedLikeCounts() {
   return {}
 }
 
+// Backend posts have no "likes" field, so the count comes from localStorage (or 0).
 function postsWithLikes(posts, savedCounts) {
   return posts.map((post) => {
     const savedCount = savedCounts[post.id]
-    const likes = Number.isFinite(savedCount) && savedCount >= 0
-      ? savedCount
-      : Number.isFinite(post.likes) && post.likes >= 0
-        ? post.likes
-        : 0
-
+    const likes = Number.isFinite(savedCount) && savedCount >= 0 ? savedCount : 0
     return { ...post, likes }
   })
 }
@@ -56,31 +49,19 @@ function persistLikeCounts(posts, preserveExisting = false) {
 
 export default createStore({
   state: {
-    posts: postsWithLikes(initialPosts, readSavedLikeCounts()),
-    loading: false,
-    error: null,
-    hasMorePosts: true,
-    nextPostsPage: 2,
+    posts: [],
   },
   getters: {
     sortedPosts(state) {
-      return [...state.posts].sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
-        return (isNaN(dateB) ? 0 : dateB) - (isNaN(dateA) ? 0 : dateA)
-      })
+      return [...state.posts].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
     },
     likeCount: (state) => (postId) => state.posts.find((post) => post.id === postId)?.likes ?? 0,
   },
   mutations: {
-    SET_LOADING(state, v) { state.loading = v },
-    SET_ERROR(state, e) { state.error = e },
-    APPEND_POSTS(state, { posts, savedCounts }) {
-      state.posts.push(...postsWithLikes(posts, savedCounts))
+    // Replaces the list with posts fresh from the backend, keeping saved likes.
+    SET_POSTS(state, posts) {
+      state.posts = postsWithLikes(posts, readSavedLikeCounts())
     },
-    SET_NEXT_POSTS_PAGE(state, page) { state.nextPostsPage = page },
-    SET_HAS_MORE_POSTS(state, hasMore) { state.hasMorePosts = hasMore },
-    ADD_POST(state, post) { state.posts.push(post) },
     INCREMENT_LIKE(state, postId) {
       const post = state.posts.find((item) => item.id === postId)
       if (post) post.likes += 1
@@ -92,29 +73,6 @@ export default createStore({
     },
   },
   actions: {
-    async fetchNextPosts({ commit, state }) {
-      if (state.loading || !state.hasMorePosts) return
-
-      commit('SET_LOADING', true)
-      commit('SET_ERROR', null)
-      try {
-        const page = state.nextPostsPage
-        const response = await fetch(ENDPOINTS.postsPage(page))
-        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`)
-        
-        const posts = await response.json()
-        if (!Array.isArray(posts)) throw new Error('Invalid data format')
-        
-        commit('APPEND_POSTS', { posts, savedCounts: readSavedLikeCounts() })
-        commit('SET_NEXT_POSTS_PAGE', page + 1)
-        commit('SET_HAS_MORE_POSTS', posts.length === ENDPOINTS.postsPageSize)
-      } catch (e) {
-        console.error('Failed to load more posts:', e)
-        commit('SET_ERROR', e.message)
-      } finally {
-        commit('SET_LOADING', false)
-      }
-    },
     likePost({ commit, state }, postId) {
       const post = state.posts.find((item) => item.id === postId)
       if (!post) throw new Error(`Post ${postId} was not found.`)
@@ -129,26 +87,6 @@ export default createStore({
     resetAllLikes({ commit, state }) {
       persistLikeCounts(state.posts.map((post) => ({ ...post, likes: 0 })))
       commit('RESET_LIKES')
-    },
-    async addPost({ commit, state }, { text, file }) {
-      let imageUrl = null
-      if (file) {
-        imageUrl = await new Promise((resolve) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(reader.result)
-          reader.readAsDataURL(file)
-        })
-      }
-      const newPost = {
-        id: Math.max(Date.now(), ...state.posts.map((p) => Number(p.id) || 0)) + 1,
-        author: 'Jaan Tamm',
-        avatar: 'https://i.pravatar.cc/80?img=1',
-        createdAt: new Date().toISOString(),
-        likes: 0,
-        text: text || 'No content provided.',
-        image: imageUrl,
-      }
-      commit('ADD_POST', newPost)
     },
   },
 })
