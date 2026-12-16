@@ -1,0 +1,1 @@
+import{f as e,h as t,y as n}from"./index-0MraIu_c.js";var r={class:`form-layout`},i={__name:`Contacts`,setup(i){return(i,a)=>(n(),t(`main`,r,[...a[0]||=[e(`section`,{class:`form-card`},[e(`h1`,null,`Contact us`),e(`p`,null,`Email: info@snatchpost.ee`),e(`p`,null,`Phone: +372 5555 5555`),e(`p`,null,`Address: Akadeemia tee 15a, Tallinn`)],-1)]]))}};export{i as default};
